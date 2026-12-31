@@ -19,3 +19,17 @@ add_executable(BMinorCompiler
 target_include_directories(BMinorCompiler PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/include"
 )
+
+add_executable(LexerTests
+        tests/lexer_tests.cpp
+        src/SourceCursor.cpp
+        src/Lexer.cpp
+)
+
+target_include_directories(LexerTests PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/include"
+)
+
+enable_testing()
+
+add_test(NAME LexerTests COMMAND LexerTests)

@@ -4,7 +4,22 @@ This file records the token rules implemented by `Lexer.cpp`. The rules follow t
 
 ## Regular-expression style rules
 
-The notation below is descriptive. `\` is an escape character and `ASCII` refers to printable ASCII characters.
+These anchored-at-current-position patterns describe valid tokens in `src/Lexer.cpp` (ASCII, extended regex notation without free spacing). A quoted escape pair counts as one content character. Scan the full candidate before checking length; never split an overlong identifier into valid prefixes.
+
+```regex
+IDENTIFIER       [A-Za-z_][A-Za-z0-9_]*
+INTEGER_LITERAL  [0-9]+
+BOOLEAN_LITERAL  (?:true|false)(?![A-Za-z0-9_])
+STRING_LITERAL   "(?:[\x20-\x21\x23-\x5B\x5D-\x7E]|\\[\x20-\x7E]){0,256}"
+CHARACTER_LITERAL '(?:[\x20-\x26\x28-\x5B\x5D-\x7E]|\\[\x20-\x7E])'
+LINE_COMMENT     //[^\r\n]*
+BLOCK_COMMENT    /\*(?:[^*]|\*(?!/))*\*/
+WHITESPACE       [ \t\r\n]+
+OPERATOR         \+\+|--|<=|>=|==|!=|&&|\|\||[+*/%^<>!=-]
+DELIMITER        [()\[\]{};,:]
+```
+
+Keyword and Boolean classification is an exact lookup after identifier scanning. Block comments do not nest.
 
 | Token | Rule |
 |---|---|
@@ -57,3 +72,4 @@ Every token stores the source file name, line, column and character offset at wh
 ## Notes about escape sequences
 
 The existing starter tests include examples such as `\n`, `\0`, `\'`, `\\` and `\q`. The current lexer treats a backslash followed by a printable ASCII character as one escaped character; it does not restrict escapes to a smaller named list. This behavior is intentionally kept compatible with the student's original tests. If the instructor later provides a stricter escape list, the validation can be tightened in `Lexer.cpp`.
+

@@ -135,7 +135,9 @@ int main(int argc, char* argv[]) {
         bminor::printAst(ast.get());
     }
 
+    bminor::DiagnosticOffsets offsets;
     for (const auto& error : parser.errors()) {
+        offsets.insert(error.location.offset);
         std::cerr << error.location.file << ':'
                   << error.location.line << ':'
                   << error.location.column
@@ -148,21 +150,20 @@ int main(int argc, char* argv[]) {
             std::cerr << "Could not create HTML file: " << htmlPath << '\n';
             return 2;
         }
-        htmlFile << bminor::SyntaxHighlighter::toHtml(source, tokens, ast.get());
-        std::cout << "HTML output written to: " << htmlPath << '\n';
+        htmlFile << bminor::SyntaxHighlighter::toHtml(source, tokens, ast.get(), offsets);
+        (showAnsi ? std::cerr : std::cout) << "HTML output written to: " << htmlPath << '\n';
     }
 
     if (showAnsi) {
-        std::cout << bminor::SyntaxHighlighter::toAnsi(source, tokens, ast.get());
-        if (source.empty() || source.back() != '\n') std::cout << '\n';
+        std::cout << bminor::SyntaxHighlighter::toAnsi(source, tokens, ast.get(), offsets);
     }
 
     if (parser.errors().empty()) {
-        std::cout << "Parsing completed successfully.\n";
+        if (!showAnsi || checkOnly) (showAnsi ? std::cerr : std::cout) << "Parsing completed successfully.\n";
         return 0;
     }
 
-    std::cout << "Parsing completed with " << parser.errors().size()
+    std::cerr << "Parsing completed with " << parser.errors().size()
               << " error(s).\n";
     return 1;
 }

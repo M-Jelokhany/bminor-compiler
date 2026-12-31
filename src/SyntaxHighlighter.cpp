@@ -51,7 +51,11 @@ std::string htmlEscape(const std::string& text) {
 
 std::string tokenClass(const Token& token, const IdentifierStyles& styles) {
     switch (token.kind) {
-        case TokenKind::Keyword: return "kw";
+        case TokenKind::Keyword:
+            if (token.lexeme == "integer" || token.lexeme == "boolean" ||
+                token.lexeme == "char" || token.lexeme == "string" ||
+                token.lexeme == "array" || token.lexeme == "void") return "type";
+            return "kw";
         case TokenKind::Identifier: {
             auto found = styles.find(token.location.offset);
             if (found != styles.end()) return found->second;
@@ -74,25 +78,26 @@ std::string tokenClass(const Token& token, const IdentifierStyles& styles) {
 
 std::string ansiColor(const Token& token, const IdentifierStyles& styles) {
     switch (token.kind) {
-        case TokenKind::Keyword: return "\033[1;35m";
+        case TokenKind::Keyword:
+            return tokenClass(token, styles) == "type" ? "\033[1;36m" : "\033[1;34m";
         case TokenKind::Identifier: {
             auto found = styles.find(token.location.offset);
             if (found != styles.end()) {
-                if (found->second == "function") return "\033[1;34m";
-                if (found->second == "parameter") return "\033[1;36m";
-                if (found->second == "variable") return "\033[1;32m";
+                if (found->second == "function") return "\033[1;33m";
+                if (found->second == "parameter") return "\033[0;35m";
+                if (found->second == "variable") return "\033[1;37m";
             }
             return "\033[0;37m";
         }
         case TokenKind::IntegerLiteral:
-        case TokenKind::BooleanLiteral: return "\033[1;33m";
+        case TokenKind::BooleanLiteral: return "\033[38;5;208m";
         case TokenKind::StringLiteral:
         case TokenKind::CharacterLiteral: return "\033[0;32m";
-        case TokenKind::Operator: return "\033[1;36m";
+        case TokenKind::Operator: return "\033[0;37m";
         case TokenKind::Delimiter: return "\033[0;37m";
         case TokenKind::LineComment:
-        case TokenKind::BlockComment: return "\033[0;90m";
-        case TokenKind::Invalid: return "\033[1;31m";
+        case TokenKind::BlockComment: return "\033[3;90m";
+        case TokenKind::Invalid: return "\033[4;31m";
         case TokenKind::Whitespace:
         case TokenKind::EndOfFile: return "";
     }
@@ -103,7 +108,8 @@ std::string ansiColor(const Token& token, const IdentifierStyles& styles) {
 
 std::string SyntaxHighlighter::toHtml(const std::string& source,
                                       const std::vector<Token>& tokens,
-                                      const ASTNode* ast) {
+                                      const ASTNode* ast,
+                                      const DiagnosticOffsets& errors) {
     IdentifierStyles styles;
     collectIdentifierStyles(ast, styles);
 
@@ -119,17 +125,18 @@ std::string SyntaxHighlighter::toHtml(const std::string& source,
               "font-family:Consolas,Monaco,monospace;}\n"
            << ".code{padding:22px;border-radius:10px;background:#171b24;color:#e6edf3;"
               "font-size:14px;line-height:1.65;overflow:auto;white-space:pre;}\n"
-           << ".kw{color:#d2a8ff;font-weight:bold;}\n"
-           << ".function{color:#79c0ff;font-weight:bold;}\n"
-           << ".variable{color:#7ee787;}\n"
-           << ".parameter{color:#56d4dd;}\n"
+           << ".kw{color:#79c0ff;font-weight:bold;} .type{color:#56d4dd;}\n"
+           << ".function{color:#f2cc60;font-weight:bold;}\n"
+           << ".variable{color:#ffffff;}\n"
+           << ".parameter{color:#d2a8ff;}\n"
            << ".identifier{color:#e6edf3;}\n"
-           << ".number,.boolean{color:#f2cc60;}\n"
-           << ".string,.character{color:#a5d6ff;}\n"
-           << ".operator{color:#ff7b72;}\n"
+           << ".number,.boolean{color:#ffa657;}\n"
+           << ".string,.character{color:#7ee787;}\n"
+           << ".operator{color:#c9d1d9;}\n"
            << ".delimiter{color:#c9d1d9;}\n"
            << ".comment{color:#8b949e;font-style:italic;}\n"
-           << ".invalid{color:#ffffff;background:#da3633;text-decoration:underline;}\n"
+           << ".invalid,.syntax-error{text-decoration:underline wavy #ff5252;}\n"
+           << ".eof-error{border-left:2px solid #ff5252;}\n"
            << "</style>\n</head>\n<body>\n<pre class=\"code\">";
 
     std::size_t copiedUntil = 0;
@@ -142,7 +149,8 @@ std::string SyntaxHighlighter::toHtml(const std::string& source,
 
         output << htmlEscape(source.substr(copiedUntil, start - copiedUntil));
 
-        const std::string cssClass = tokenClass(token, styles);
+        std::string cssClass = tokenClass(token, styles);
+        if (errors.count(start) && token.kind != TokenKind::Invalid) cssClass += " syntax-error";
         const std::string lexeme = source.substr(start, token.lexeme.size());
         if (cssClass.empty()) {
             output << htmlEscape(lexeme);
@@ -155,13 +163,15 @@ std::string SyntaxHighlighter::toHtml(const std::string& source,
     }
 
     output << htmlEscape(source.substr(copiedUntil));
+    if (errors.count(source.size())) output << "<span class=\"eof-error\"></span>";
     output << "</pre>\n</body>\n</html>\n";
     return output.str();
 }
 
 std::string SyntaxHighlighter::toAnsi(const std::string& source,
                                       const std::vector<Token>& tokens,
-                                      const ASTNode* ast) {
+                                      const ASTNode* ast,
+                                      const DiagnosticOffsets& errors) {
     IdentifierStyles styles;
     collectIdentifierStyles(ast, styles);
 
@@ -176,7 +186,7 @@ std::string SyntaxHighlighter::toAnsi(const std::string& source,
         if (start < copiedUntil) continue;
 
         output << source.substr(copiedUntil, start - copiedUntil);
-        const std::string color = ansiColor(token, styles);
+        const std::string color = errors.count(start) ? "\033[4;31m" : ansiColor(token, styles);
         const std::string lexeme = source.substr(start, token.lexeme.size());
 
         if (color.empty()) {
@@ -193,3 +203,4 @@ std::string SyntaxHighlighter::toAnsi(const std::string& source,
 }
 
 } // namespace bminor
+

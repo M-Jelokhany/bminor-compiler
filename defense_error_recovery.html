@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>B-Minor Syntax Highlighting</title>
+<style>
+body{margin:0;padding:24px;background:#f4f5f7;color:#20242b;font-family:Consolas,Monaco,monospace;}
+.code{padding:22px;border-radius:10px;background:#171b24;color:#e6edf3;font-size:14px;line-height:1.65;overflow:auto;white-space:pre;}
+.kw{color:#d2a8ff;font-weight:bold;}
+.function{color:#79c0ff;font-weight:bold;}
+.variable{color:#7ee787;}
+.parameter{color:#56d4dd;}
+.identifier{color:#e6edf3;}
+.number,.boolean{color:#f2cc60;}
+.string,.character{color:#a5d6ff;}
+.operator{color:#ff7b72;}
+.delimiter{color:#c9d1d9;}
+.comment{color:#8b949e;font-style:italic;}
+.invalid{color:#ffffff;background:#da3633;text-decoration:underline;}
+</style>
+</head>
+<body>
+<pre class="code">
+<span class="variable">bad_lexical</span><span class="delimiter">:</span> <span class="kw">integer</span> <span class="operator">=</span> <span class="number">10</span> <span class="invalid">@</span><span class="delimiter">;</span>
+<span class="variable">after_lexical_error</span><span class="delimiter">:</span> <span class="kw">integer</span> <span class="operator">=</span> <span class="number">20</span><span class="delimiter">;</span>
+
+<span class="function">main</span><span class="delimiter">:</span> <span class="kw">function</span> <span class="kw">integer</span> <span class="delimiter">(</span><span class="delimiter">)</span> <span class="operator">=</span> <span class="delimiter">{</span>
+    <span class="variable">before_error</span><span class="delimiter">:</span> <span class="kw">integer</span> <span class="operator">=</span> <span class="number">1</span><span class="delimiter">;</span>
+
+    <span class="comment">/* Missing initializer expression: syntax error expected here. */</span>
+    <span class="variable">broken</span><span class="delimiter">:</span> <span class="kw">integer</span> <span class="operator">=</span> <span class="delimiter">;</span>
+
+    <span class="comment">/* The parser should continue and reach this declaration. */</span>
+    <span class="variable">after_syntax_error</span><span class="delimiter">:</span> <span class="kw">integer</span> <span class="operator">=</span> <span class="number">42</span><span class="delimiter">;</span>
+    <span class="kw">print</span> <span class="string">&quot;parser continued: &quot;</span><span class="delimiter">,</span> <span class="variable">after_syntax_error</span><span class="delimiter">,</span> <span class="character">'\n'</span><span class="delimiter">;</span>
+
+    <span class="kw">return</span> <span class="number">0</span><span class="delimiter">;</span>
+<span class="delimiter">}</span>
+</pre>
+</body>
+</html>

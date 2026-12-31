@@ -107,7 +107,9 @@ bool Parser::consume(TokenKind kind,
 }
 
 void Parser::reportError(const std::string& message) {
-    errors_.push_back({current_.location, message});
+    if (errors_.empty() || errors_.back().location.offset != current_.location.offset) {
+        errors_.push_back({current_.location, message});
+    }
 }
 
 void Parser::synchronizeDeclaration() {
@@ -122,7 +124,8 @@ void Parser::synchronizeStatement() {
     while (!isAtEnd() && !check("}")) {
         if (match(";")) return;
         if (check("return") || check("print") ||
-            check("if") || check("for")) {
+            check("if") || check("for") || check("{") ||
+            check(TokenKind::Identifier)) {
             return;
         }
         advance();
@@ -200,7 +203,10 @@ std::unique_ptr<ASTNode> Parser::parseFunctionDeclaration(
 ) {
     auto returnType = parseReturnType();
 
-    consume("(", "Expected '(' after function return type");
+    if (!consume("(", "Expected '(' after function return type")) {
+        synchronizeDeclaration();
+        return nullptr;
+    }
 
     auto parameters = makeNode(NodeKind::ParameterList);
     if (!check(")")) {
@@ -219,6 +225,11 @@ std::unique_ptr<ASTNode> Parser::parseFunctionDeclaration(
     }
 
     consume("=", "Expected ';' or '=' after function declaration");
+    if (!check("{")) {
+        reportError("Expected '{' to start function body");
+        synchronizeDeclaration();
+        return nullptr;
+    }
     auto body = parseBlock();
 
     auto function = std::make_unique<ASTNode>(
@@ -231,6 +242,7 @@ std::unique_ptr<ASTNode> Parser::parseFunctionDeclaration(
 }
 
 std::unique_ptr<ASTNode> Parser::parseType(bool parameterType) {
+    const auto start = current_.location;
     if (match("array")) {
         consume("[", "Expected '[' after array");
 
@@ -255,7 +267,7 @@ std::unique_ptr<ASTNode> Parser::parseType(bool parameterType) {
         auto baseType = makeNode(NodeKind::BasicType, current_.lexeme);
         advance();
 
-        auto arrayType = makeNode(NodeKind::ArrayType, length);
+        auto arrayType = std::make_unique<ASTNode>(NodeKind::ArrayType, start, length);
         arrayType->children.push_back(std::move(baseType));
         return arrayType;
     }
@@ -274,10 +286,17 @@ std::unique_ptr<ASTNode> Parser::parseType(bool parameterType) {
 }
 
 std::unique_ptr<ASTNode> Parser::parseReturnType() {
-    if (match("void")) {
-        return makeNode(NodeKind::BasicType, "void");
+    if (check("void") || isBasicType(current_.lexeme)) {
+        auto type = makeNode(NodeKind::BasicType, current_.lexeme);
+        advance();
+        return type;
     }
-    return parseType(false);
+    reportError("Expected a basic return type or void");
+    while (!isAtEnd() && !check("(") && !check(";") && !check("{") &&
+           !(check(TokenKind::Identifier) && checkNext(":"))) {
+        advance();
+    }
+    return nullptr;
 }
 
 std::unique_ptr<ASTNode> Parser::parseInitializer() {
@@ -376,10 +395,10 @@ std::unique_ptr<ASTNode> Parser::parseBlockItem() {
 
 std::unique_ptr<ASTNode> Parser::parseStatement() {
     if (check("{")) return parseBlock();
-    if (match("return")) return parseReturnStatement();
-    if (match("print")) return parsePrintStatement();
-    if (match("if")) return parseIfStatement();
-    if (match("for")) return parseForStatement();
+    if (check("return")) return parseReturnStatement();
+    if (check("print")) return parsePrintStatement();
+    if (check("if")) return parseIfStatement();
+    if (check("for")) return parseForStatement();
     return parseExpressionStatement();
 }
 
@@ -393,6 +412,7 @@ std::unique_ptr<ASTNode> Parser::parseExpressionStatement() {
 
 std::unique_ptr<ASTNode> Parser::parseReturnStatement() {
     auto node = makeNode(NodeKind::ReturnStatement);
+    advance();
     if (!check(";")) {
         auto expression = parseExpression();
         if (expression) node->children.push_back(std::move(expression));
@@ -403,6 +423,7 @@ std::unique_ptr<ASTNode> Parser::parseReturnStatement() {
 
 std::unique_ptr<ASTNode> Parser::parsePrintStatement() {
     auto node = makeNode(NodeKind::PrintStatement);
+    advance();
     auto expression = parseExpression();
     if (expression) node->children.push_back(std::move(expression));
 
@@ -417,6 +438,7 @@ std::unique_ptr<ASTNode> Parser::parsePrintStatement() {
 
 std::unique_ptr<ASTNode> Parser::parseIfStatement() {
     auto node = makeNode(NodeKind::IfStatement);
+    advance();
     consume("(", "Expected '(' after if");
 
     auto condition = parseExpression();
@@ -437,6 +459,7 @@ std::unique_ptr<ASTNode> Parser::parseIfStatement() {
 
 std::unique_ptr<ASTNode> Parser::parseForStatement() {
     auto node = makeNode(NodeKind::ForStatement);
+    advance();
     consume("(", "Expected '(' after for");
 
     if (!check(";")) {
@@ -573,7 +596,7 @@ std::unique_ptr<ASTNode> Parser::parsePostfixExpression() {
     auto expression = parseAccessExpression();
     if (check("++") || check("--")) {
         std::string op = current_.lexeme;
-        auto node = makeNode(NodeKind::PostfixExpression, op);
+        auto node = std::make_unique<ASTNode>(NodeKind::PostfixExpression, expression->location, op);
         if (expression) node->children.push_back(std::move(expression));
         advance();
         return node;
@@ -589,7 +612,7 @@ std::unique_ptr<ASTNode> Parser::parseAccessExpression() {
             auto index = parseExpression();
             consume("]", "Expected ']' after array index");
 
-            auto node = makeNode(NodeKind::IndexExpression);
+            auto node = std::make_unique<ASTNode>(NodeKind::IndexExpression, expression->location);
             if (expression) node->children.push_back(std::move(expression));
             if (index) node->children.push_back(std::move(index));
             expression = std::move(node);
@@ -598,7 +621,7 @@ std::unique_ptr<ASTNode> Parser::parseAccessExpression() {
             if (!check(")")) arguments = parseArgumentList();
             consume(")", "Expected ')' after function arguments");
 
-            auto node = makeNode(NodeKind::CallExpression);
+            auto node = std::make_unique<ASTNode>(NodeKind::CallExpression, expression->location);
             if (expression) node->children.push_back(std::move(expression));
             if (arguments) node->children.push_back(std::move(arguments));
             expression = std::move(node);
@@ -609,7 +632,7 @@ std::unique_ptr<ASTNode> Parser::parseAccessExpression() {
 }
 
 std::unique_ptr<ASTNode> Parser::parsePrimaryExpression() {
-    if (check(TokenKind::Identifier)) {
+    if (check(TokenKind::Identifier) && !checkNext(":")) {
         auto node = makeNode(NodeKind::Identifier, current_.lexeme);
         advance();
         return node;
@@ -639,8 +662,9 @@ std::unique_ptr<ASTNode> Parser::parsePrimaryExpression() {
         return node;
     }
 
-    if (match("(")) {
+    if (check("(")) {
         auto node = makeNode(NodeKind::ParenthesizedExpression);
+        advance();
         auto expression = parseExpression();
         if (expression) node->children.push_back(std::move(expression));
         consume(")", "Expected ')' after expression");
@@ -650,8 +674,11 @@ std::unique_ptr<ASTNode> Parser::parsePrimaryExpression() {
     reportError("Expected expression");
     auto node = makeNode(NodeKind::EmptyExpression, "error");
 
-    if (!isAtEnd() && !check(";") && !check(")") &&
-        !check("]") && !check("}") && !check(",")) {
+    // Keep delimiters and statement starts for the enclosing rule.
+    while (!isAtEnd() && !check(";") && !check(")") && !check("]") &&
+           !check("}") && !check(",") && !check("{") && !check("else") &&
+           !check("return") && !check("print") && !check("if") && !check("for") &&
+           !check(TokenKind::Identifier)) {
         advance();
     }
 

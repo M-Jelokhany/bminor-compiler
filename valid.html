@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>B-Minor Syntax Highlighting</title>
+<style>
+body{margin:0;padding:24px;background:#f4f5f7;color:#20242b;font-family:Consolas,Monaco,monospace;}
+.code{padding:22px;border-radius:10px;background:#171b24;color:#e6edf3;font-size:14px;line-height:1.65;overflow:auto;white-space:pre;}
+.kw{color:#d2a8ff;font-weight:bold;}
+.function{color:#79c0ff;font-weight:bold;}
+.variable{color:#7ee787;}
+.parameter{color:#56d4dd;}
+.identifier{color:#e6edf3;}
+.number,.boolean{color:#f2cc60;}
+.string,.character{color:#a5d6ff;}
+.operator{color:#ff7b72;}
+.delimiter{color:#c9d1d9;}
+.comment{color:#8b949e;font-style:italic;}
+.invalid{color:#ffffff;background:#da3633;text-decoration:underline;}
+</style>
+</head>
+<body>
+<pre class="code"><span class="function">factorial</span><span class="delimiter">:</span> <span class="kw">function</span> <span class="kw">integer</span><span class="delimiter">(</span><span class="parameter">n</span><span class="delimiter">:</span> <span class="kw">integer</span><span class="delimiter">)</span> <span class="operator">=</span> <span class="delimiter">{</span>
+    <span class="kw">if</span> <span class="delimiter">(</span><span class="variable">n</span> <span class="operator">&lt;=</span> <span class="number">1</span><span class="delimiter">)</span> <span class="delimiter">{</span>
+        <span class="kw">return</span> <span class="number">1</span><span class="delimiter">;</span>
+    <span class="delimiter">}</span> <span class="kw">else</span> <span class="delimiter">{</span>
+        <span class="kw">return</span> <span class="variable">n</span> <span class="operator">*</span> <span class="function">factorial</span><span class="delimiter">(</span><span class="variable">n</span> <span class="operator">-</span> <span class="number">1</span><span class="delimiter">)</span><span class="delimiter">;</span>
+    <span class="delimiter">}</span>
+<span class="delimiter">}</span>
+
+<span class="function">firstValue</span><span class="delimiter">:</span> <span class="kw">function</span> <span class="kw">integer</span><span class="delimiter">(</span><span class="parameter">values</span><span class="delimiter">:</span> <span class="kw">array</span><span class="delimiter">[</span><span class="delimiter">]</span><span class="kw">integer</span><span class="delimiter">)</span><span class="delimiter">;</span>
+
+<span class="function">firstValue</span><span class="delimiter">:</span> <span class="kw">function</span> <span class="kw">integer</span><span class="delimiter">(</span><span class="parameter">values</span><span class="delimiter">:</span> <span class="kw">array</span><span class="delimiter">[</span><span class="delimiter">]</span><span class="kw">integer</span><span class="delimiter">)</span> <span class="operator">=</span> <span class="delimiter">{</span>
+    <span class="kw">return</span> <span class="variable">values</span><span class="delimiter">[</span><span class="number">0</span><span class="delimiter">]</span><span class="delimiter">;</span>
+<span class="delimiter">}</span>
+
+<span class="function">main</span><span class="delimiter">:</span> <span class="kw">function</span> <span class="kw">void</span><span class="delimiter">(</span><span class="delimiter">)</span> <span class="operator">=</span> <span class="delimiter">{</span>
+    <span class="variable">values</span><span class="delimiter">:</span> <span class="kw">array</span><span class="delimiter">[</span><span class="number">3</span><span class="delimiter">]</span><span class="kw">integer</span> <span class="operator">=</span> <span class="delimiter">{</span><span class="number">10</span><span class="delimiter">,</span> <span class="number">20</span><span class="delimiter">,</span> <span class="number">30</span><span class="delimiter">}</span><span class="delimiter">;</span>
+    <span class="variable">index</span><span class="delimiter">:</span> <span class="kw">integer</span> <span class="operator">=</span> <span class="number">0</span><span class="delimiter">;</span>
+    <span class="variable">answer</span><span class="delimiter">:</span> <span class="kw">integer</span> <span class="operator">=</span> <span class="function">factorial</span><span class="delimiter">(</span><span class="number">5</span><span class="delimiter">)</span><span class="delimiter">;</span>
+    <span class="variable">first</span><span class="delimiter">:</span> <span class="kw">integer</span> <span class="operator">=</span> <span class="function">firstValue</span><span class="delimiter">(</span><span class="variable">values</span><span class="delimiter">)</span><span class="delimiter">;</span>
+
+    <span class="kw">print</span> <span class="string">&quot;factorial =&quot;</span><span class="delimiter">,</span> <span class="variable">answer</span><span class="delimiter">;</span>
+    <span class="kw">print</span> <span class="string">&quot;first value =&quot;</span><span class="delimiter">,</span> <span class="variable">first</span><span class="delimiter">;</span>
+
+    <span class="kw">for</span> <span class="delimiter">(</span><span class="variable">index</span> <span class="operator">=</span> <span class="number">0</span><span class="delimiter">;</span> <span class="variable">index</span> <span class="operator">&lt;</span> <span class="number">3</span><span class="delimiter">;</span> <span class="variable">index</span><span class="operator">++</span><span class="delimiter">)</span> <span class="delimiter">{</span>
+        <span class="kw">print</span> <span class="variable">values</span><span class="delimiter">[</span><span class="variable">index</span><span class="delimiter">]</span><span class="delimiter">;</span>
+    <span class="delimiter">}</span>
+<span class="delimiter">}</span>
+</pre>
+</body>
+</html>

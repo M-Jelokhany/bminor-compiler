@@ -1,6 +1,6 @@
 # B-Minor Grammar (Phase 1)
 
-This document is a typed version of the grammar supplied with the project. It uses EBNF.
+This EBNF describes the Phase 1 subset implemented by `src/Parser.cpp`. Language reference: Douglas Thain, [The B-Minor Language](https://dthain.github.io/books/compiler/chapterB.pdf). See [lexical rules](LEXICAL_RULES.md) for terminal patterns. The project grammar takes precedence where the subset differs from the book.
 
 ## EBNF notation
 
@@ -50,7 +50,7 @@ parameterType           = basicType | arrayParameterType ;
 arrayParameterType      = "array", "[", "]", basicType ;
 ```
 
-An array declaration has a size, for example `array[5]integer`. An array parameter uses empty brackets, for example `array[]integer`.
+An array declaration has a size, for example `array[5]integer`. An array parameter uses empty brackets, for example `array[]integer`. Neither form is a function return type. `void` is permitted only as a return type.
 
 ## 4. Expressions and precedence
 
@@ -110,6 +110,8 @@ forStatement            = "for", "(", [ expression ], ";",
                           [ expression ], ";", [ expression ], ")", statement ;
 ```
 
+An `else` binds to the nearest unmatched `if`. An expression statement is nonempty; the three expressions in a `for` header are independently optional.
+
 ## 6. Lexical categories
 
 The lexer uses the categories already present in the student's starter code and handwritten notes:
@@ -145,4 +147,5 @@ The lexer applies longest match to operators (for example, `<=` is one token) an
 
 ## 8. Error recovery
 
-When a syntax error occurs, the parser reports the current token's file, line and column. It then skips tokens until a synchronization point such as `;`, `}`, `if`, `for`, `return`, `print`, or the beginning of the next declaration. This is a simple panic-mode recovery strategy.
+When a syntax error occurs, the parser reports the current token's file, line and column. It then skips tokens until a synchronization point such as `;`, `}`, `if`, `for`, `return`, `print`, or the beginning of the next declaration. This is a panic-mode recovery strategy. A missing primary expression produces an `EmptyExpression` error node. Closing delimiters and statement starts are left for the enclosing rule. Block and program loops guard against repeatedly handling the same token. Syntax diagnostics at the same consecutive offset are coalesced.
+

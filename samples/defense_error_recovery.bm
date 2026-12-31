@@ -1,0 +1,16 @@
+
+bad_lexical: integer = 10 @;
+after_lexical_error: integer = 20;
+
+main: function integer () = {
+    before_error: integer = 1;
+
+    /* Missing initializer expression: syntax error expected here. */
+    broken: integer = ;
+
+    /* The parser should continue and reach this declaration. */
+    after_syntax_error: integer = 42;
+    print "parser continued: ", after_syntax_error, '\n';
+
+    return 0;
+}
