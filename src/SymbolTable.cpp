@@ -1,5 +1,6 @@
 #include "bminor/SymbolTable.h"
 
+#include <unordered_set>
 #include <utility>
 
 namespace bminor {
@@ -51,6 +52,52 @@ namespace bminor {
             if (it != scope->symbols.end()) return it->second.get();
         }
         return nullptr;
+    }
+
+    const Scope* SymbolTable::findScopeAt(const SourceLocation& pos) const {
+        const Scope* scope = &global_;
+        while (true) {
+            const Scope* next = nullptr;
+            for (const auto& child : scope->children) {
+                const auto& start = child->startLocation;
+                const auto& end = child->endLocation;
+                if (start.file == pos.file && end.file == pos.file
+                    && start.offset <= pos.offset && pos.offset < end.offset) {
+                    next = child.get();
+                    break;
+                }
+            }
+            if (!next) return scope;
+            scope = next;
+        }
+    }
+
+    static bool declaredAt(const Symbol& symbol, const SourceLocation& pos) {
+        const auto& def = symbol.definitionLocation;
+        return def.file == pos.file && def.offset <= pos.offset;
+    }
+
+    Symbol* SymbolTable::lookupAt(const std::string& name, const SourceLocation& pos) const {
+        for (auto scope = findScopeAt(pos); scope; scope = scope->parent) {
+            const auto it = scope->symbols.find(name);
+            if (it != scope->symbols.end() && declaredAt(*it->second, pos)) {
+                return it->second.get();
+            }
+        }
+        return nullptr;
+    }
+
+    std::vector<Symbol*> SymbolTable::visibleSymbolsAt(const SourceLocation& pos) const {
+        std::vector<Symbol*> result;
+        std::unordered_set<std::string> seen;
+        for (auto scope = findScopeAt(pos); scope; scope = scope->parent) {
+            for (const auto& [name, symbol] : scope->symbols) {
+                if (declaredAt(*symbol, pos) && seen.insert(name).second) {
+                    result.push_back(symbol.get());
+                }
+            }
+        }
+        return result;
     }
 
 }

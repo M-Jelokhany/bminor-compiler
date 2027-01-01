@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 #include "bminor/Scope.h"
 
 namespace bminor {
@@ -21,6 +23,11 @@ namespace bminor {
         Symbol* bind(Symbol symbol);
         Symbol* lookupCurrent(const std::string& name) const;
         Symbol* lookup(const std::string& name) const;
+
+        // Query completed scopes by file and byte offset. Ranges are [start, end).
+        const Scope* findScopeAt(const SourceLocation& pos) const;
+        Symbol* lookupAt(const std::string& name, const SourceLocation& pos) const;
+        std::vector<Symbol*> visibleSymbolsAt(const SourceLocation& pos) const;
 
     private:
         Scope global_;
