@@ -13,6 +13,7 @@ add_executable(BMinorCompiler
     src/Lexer.cpp
     src/AST.cpp
     src/Parser.cpp
+    src/SymbolTable.cpp
     src/SyntaxHighlighter.cpp
 )
 
@@ -30,6 +31,16 @@ target_include_directories(LexerTests PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/include"
 )
 
+add_executable(SymbolTableTests
+        tests/symbol_table_tests.cpp
+        src/SymbolTable.cpp
+)
+
+target_include_directories(SymbolTableTests PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/include"
+)
+
 enable_testing()
 
 add_test(NAME LexerTests COMMAND LexerTests)
+add_test(NAME SymbolTableTests COMMAND SymbolTableTests)
